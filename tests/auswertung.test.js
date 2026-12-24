@@ -40,3 +40,14 @@ test('Listen anlegen: nur Fehlendes, mit dem richtigen Recht', async () => {
   const e = await listenAnlegen(graph, { id: 'S' }); assert.ok(e.every(l => l.id && !l.fehlt.length)); assert.equal(post.length, Object.keys(LISTEN).length); assert.ok(post.every(([, o]) => o.scopes[0] === 'Sites.Manage.All'));
   post.length = 0; await listenAnlegen(graph, { id: 'S' }); assert.equal(post.length, 0);
 });
+
+test('Lernaufgaben gliedern jeden Plan vollständig', async () => {
+  const { THEMEN, LERNAUFGABEN, BAUSTEINE, bereich, vollname } = await import('../kern/themen.js'), { VORLAGEN } = await import('../kern/aufgabe.js');
+  const ids = THEMEN.flatMap(t => t.bausteine.map(b => b.id)); assert.equal(new Set(ids).size, ids.length); assert.deepEqual(Object.keys(VORLAGEN).sort(), [...ids].sort());
+  for (const l of Object.values(LERNAUFGABEN)) { assert.ok(l.frage && l.bausteine.length, l.id); assert.ok(l.videos.every(([t, u]) => t && u.startsWith('https://')), l.id); assert.ok(!BAUSTEINE[l.id]); }
+  assert.deepEqual(bereich('br-la3').ids, ['br-mal', 'br-maltext']); assert.equal(bereich('gibt-es-nicht'), null); assert.match(vollname('br-kuerzen'), /LA 2/);
+});
+test('Auftrag für eine ganze Lernaufgabe zählt alle ihre Übungen', () => {
+  const v = versuche([R('br-mal', 'B', 1, 'gggggggg'), R('br-maltext', 'B', 1, 'gggggggg'), R('br-div', 'B', 1, 'gggggggg'), R('br-mal', 'A', 1, 'gggggggg')]), s = auftragStand(v, { Baustein: 'br-la3', Niveau: 'B', Anzahl: 16, Von: 0 });
+  assert.equal(s.n, 16); assert.equal(s.fertig, true);
+});

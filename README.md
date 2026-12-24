@@ -4,8 +4,8 @@ Lern- und Übungsplattform für die BF1 (Mathematik): Grundrechenarten, Bruchrec
 Reine Webseite ohne Build-Schritt; gespeichert wird in SharePoint-Listen der Schule.
 
 - `index.html`: Probebetrieb mit erfundenen Daten. `index.html?live`: Betrieb mit Schulkonto.
-- `kern/themen.js`: Themen und Bausteine. Neue Themen (auch BF2, BGY, HBF) kommen hier dazu.
-- `kern/vorlagen-*.js`: Aufgabenvorlagen. Jede erzeugt aus einem Startwert immer dieselbe Aufgabe.
+- `kern/themen.js`: Thema (HeLP-Plan) → Lernaufgabe → Übung (Baustein). Neue Pläne (auch BF2, BGY, HBF) kommen hier dazu; ein Thema ohne `lernaufgaben` zeigt seine Übungen direkt.
+- `kern/vorlagen-*.js` und `kern/plan-*.js`: Aufgabenvorlagen; die plan-Dateien ergänzen die Übungen zu den Lernaufgaben. Neue Vorlagen hinten anhängen, weil gespeicherte Runden auf die Nummer verweisen. Jede erzeugt aus einem Startwert immer dieselbe Aufgabe.
 - `kern/aufgabe.js`: Aufgabenformat, Antwortprüfung, Prüfung importierter Aufgaben.
 - `kern/auswertung.js`: alle Kennzahlen. `kern/ki.js`: Prompt und Import.
 - `ansicht/`: Oberfläche. `ansicht/knacker.js` ist die Texthilfe in sechs Schritten.

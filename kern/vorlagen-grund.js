@@ -98,7 +98,7 @@ export const GRUND = {
     z => { const a = z.von(4, 15), b = z.von(a + 1, 24), c = z.von(2, 8), e = -a + b - c, wer = z.aus(NAMEN), fr = 'Wie ist der neue Kontostand?'; return text(`${wer} hat am Kiosk ${a} € Schulden. ${wer} zahlt ${b} € ein und kauft danach für ${c} € ein. ${fr}`, `-${a} + ${b} - ${c}`, e, '€', { gegeben: [a + ' €', b + ' €', c + ' €'], frage: fr, gesucht: ['Kontostand nach dem Einkauf', 'Schulden am Anfang', 'Summe aller Einkäufe'], ue: [['Schulden', '-', 'Schulden sind ein negativer Kontostand.'], ['zahlt', '+', 'Eine Einzahlung erhöht den Kontostand.'], ['kauft danach', '-', 'Ein Einkauf verringert den Kontostand.']], satz: `Der neue Kontostand ist ${eur(e)} €.`, probe: `Nach der Einzahlung sind es ${b - a} €. Danach gehen ${c} € weg.` }, [f(a + b - c, 'Schulden als Guthaben gerechnet', 'Schulden sind negativ. Beginne unter null.'), f(-a + b, 'Schritt vergessen', `Danach wird noch für ${c} € eingekauft.`)]); },
   ] },
 };
-function rechne(z, rechnung, e, typische_fehler, tipps, loesungsweg) {
+export function rechne(z, rechnung, e, typische_fehler, tipps, loesungsweg) {
   const s = rechnung.replace(/-/g, '−'); return { art: 'zahl', text: `Berechne: ${s}`, loesung: de(e), rechnung, typische_fehler: typische_fehler.filter(x => x.wert !== de(e)), tipps, loesungsweg: loesungsweg || [`${s} = ${de(e)}`] };
 }
 /* Textaufgabe: Aus ue (Textstelle, Bedeutung, Begründung) entsteht die Schritt-für-Schritt-Hilfe. */

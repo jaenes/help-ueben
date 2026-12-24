@@ -4,10 +4,10 @@ import { text } from './vorlagen-grund.js';
 const f = (wert, name, hinweis) => ({ wert: typeof wert === 'string' ? wert : bt(wert), name, hinweis });
 const NAMEN = ['Lena', 'Mo', 'Ranim', 'Max', 'Aylin', 'Emre', 'Sofia', 'Jonas'];
 // echter, vollständig gekürzter Bruch
-const echt = (z, max = 9, min = 2) => z.solange(() => ({ z: z.von(1, max - 1), n: z.von(min, max) }), b => b.z < b.n && ggt(b.z, b.n) === 1);
-const paar = (z, max, ok) => z.solange(() => [echt(z, max), echt(z, max)], ([a, b]) => ok(a, b));
-const gek = (rohZ, rohN) => { const g = ggt(rohZ, rohN); return g > 1 ? [`Kürzen mit ${g}: ${rohZ}/${rohN} = ${rohZ / g}/${rohN / g}`.replace(/\/1$/, m => m)] : []; };
-const ba = (text, loesung, rechnung, fehler, tipps, weg, mehr = {}) => ({ art: 'bruch', text, loesung: bt(loesung), rechnung, typische_fehler: fehler, tipps, loesungsweg: weg, ...mehr });
+export const echt = (z, max = 9, min = 2) => z.solange(() => ({ z: z.von(1, max - 1), n: z.von(min, max) }), b => b.z < b.n && ggt(b.z, b.n) === 1);
+export const paar = (z, max, ok) => z.solange(() => [echt(z, max), echt(z, max)], ([a, b]) => ok(a, b));
+export const gek = (rohZ, rohN) => { const g = ggt(rohZ, rohN); return g > 1 ? [`Kürzen mit ${g}: ${rohZ}/${rohN} = ${rohZ / g}/${rohN / g}`.replace(/\/1$/, m => m)] : []; };
+export const ba = (text, loesung, rechnung, fehler, tipps, weg, mehr = {}) => ({ art: 'bruch', text, loesung: bt(loesung), rechnung, typische_fehler: fehler, tipps, loesungsweg: weg, ...mehr });
 
 export const BRUCH = {
   'br-anteil': { A: [
@@ -65,4 +65,4 @@ function add(a, b, m) {
 }
 const malnehmen = (a, b) => ba(`Berechne: ${a.z}/${a.n} · ${b.z}/${b.n}`, mal(a, b), `${a.z}/${a.n} · ${b.z}/${b.n}`, [f(durch(a, b), 'Mit dem Kehrwert gerechnet', 'Den Kehrwert brauchst du nur beim Dividieren.'), f(plus(a, b), 'Addiert statt multipliziert', 'Achte auf das Rechenzeichen.')], ['Zähler mal Zähler, Nenner mal Nenner.', `Zähler: ${a.z} · ${b.z}. Nenner: ${a.n} · ${b.n}.`], [`${a.z} · ${b.z} = ${a.z * b.z} und ${a.n} · ${b.n} = ${a.n * b.n}`, `Ergebnis: ${a.z * b.z}/${a.n * b.n}`, ...gek(a.z * b.z, a.n * b.n)]);
 const teilen = (a, b) => ba(`Berechne: ${a.z}/${a.n} : ${b.z}/${b.n}`, durch(a, b), `${a.z}/${a.n} : ${b.z}/${b.n}`, [f(mal(a, b), 'Kehrwert vergessen', 'Beim Dividieren multiplizierst du mit dem Kehrwert des zweiten Bruchs.'), f(durch(b, a), 'Falschen Bruch umgedreht', 'Nur der zweite Bruch wird umgedreht.')], [`Bilde den Kehrwert des zweiten Bruchs: ${b.n}/${b.z}.`, `Rechne ${a.z}/${a.n} · ${b.n}/${b.z}.`], [`${a.z}/${a.n} · ${b.n}/${b.z} = ${a.z * b.n}/${a.n * b.z}`, ...gek(a.z * b.n, a.n * b.z)]);
-const bText = (t, r, e, einheit, k, fehler, weg) => text(t, r, 0, einheit, k, [], { art: 'bruch', loesung: bt(e), typische_fehler: fehler, loesungsweg: weg });
+export const bText = (t, r, e, einheit, k, fehler, weg) => text(t, r, 0, einheit, k, [], { art: 'bruch', loesung: bt(e), typische_fehler: fehler, loesungsweg: weg });

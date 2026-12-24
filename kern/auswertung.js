@@ -1,6 +1,6 @@
 /* Auswertung. Reine Funktionen über Übungsrunden, ohne Oberfläche und ohne Speicher.
    Eine Runde trägt in Details je Aufgabe: q Quelle, s Startwert, ok gelöst, v Versuche, h Hilfe (0 keine, 1 Tipp, 2 Texthilfe, 3 Lösung), t Sekunden, f Fehlername, x falsche Antwort */
-import { THEMEN, BAUSTEINE } from './themen.js';
+import { THEMEN, BAUSTEINE, bereich } from './themen.js';
 export const TAG = 864e5, RUNDE = 8;
 export const sicher = d => !!d.ok && d.v === 1 && !d.h;
 export function versuche(runden) {
@@ -49,4 +49,5 @@ export function empfehlung(v, niveausVon) {
 }
 // Wie weit ist ein Thema auf einem Niveau? Grundlage für „bereit für den Könnensnachweis“
 export function bereitschaft(v, thema, niveau, niveausVon) { const b = thema.bausteine.filter(b => niveausVon(b.id).includes(niveau)); return { sitzt: b.filter(x => stand(v, x.id, niveau).art === 'sitzt').length, von: b.length }; }
-export function auftragStand(v, a) { const l = v.filter(x => x.baustein === a.Baustein && x.niveau === a.Niveau && x.zeit >= new Date(a.Von || 0).getTime()); return { n: l.length, fertig: l.length >= a.Anzahl, quote: quote(l) }; }
+// a.Baustein ist ein Baustein oder eine ganze Lernaufgabe
+export function auftragStand(v, a) { const ids = bereich(a.Baustein)?.ids || [], l = v.filter(x => ids.includes(x.baustein) && x.niveau === a.Niveau && x.zeit >= new Date(a.Von || 0).getTime()); return { n: l.length, fertig: l.length >= a.Anzahl, quote: quote(l) }; }

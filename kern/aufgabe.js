@@ -5,7 +5,11 @@ import { THEMEN, BAUSTEINE } from './themen.js';
 import { GRUND } from './vorlagen-grund.js';
 import { BRUCH } from './vorlagen-bruch.js';
 import { PROZENT } from './vorlagen-prozent.js';
-export const VORLAGEN = { ...GRUND, ...BRUCH, ...PROZENT };
+import { GRUND_PLAN } from './plan-grund.js';
+import { BRUCH_PLAN } from './plan-bruch.js';
+import { PROZENT_PLAN } from './plan-prozent.js';
+// Die plan-Dateien ergänzen die Vorlagen um Übungen zu den Lernaufgaben und gehen bei gleichem Baustein vor
+export const VORLAGEN = { ...GRUND, ...BRUCH, ...PROZENT, ...GRUND_PLAN, ...BRUCH_PLAN, ...PROZENT_PLAN };
 export const ARTEN = { zahl: 'Zahl eingeben', bruch: 'Bruch eingeben', auswahl: 'Auswahl', zuordnen: 'Zuordnen', ordnen: 'Der Größe nach ordnen', strahl: 'Zahlenstrahl', bild: 'Fläche färben' };
 export const BEDEUTUNG = { '+': 'plus', '-': 'minus', '·': 'mal', ':': 'geteilt', G: 'Grundwert G', W: 'Prozentwert W', p: 'Prozentsatz p %' };
 const HUNDERT = bruch(100);
@@ -61,7 +65,7 @@ export function loesungText(a) {
   if (a.art === 'zuordnen') return a.paare.map(p => `${p.links}: ${p.rechts}`).join('\n');
   if (a.art === 'ordnen') return a.werte.join(' < ');
   if (a.art === 'bild') return `${Math.round(wert(lesen(a.loesung)) * a.zeilen * a.spalten)} von ${a.zeilen * a.spalten} Teilen`;
-  return `${a.loesung}${a.einheit ? ' ' + a.einheit : ''}`;
+  return `${a.loesung}${a.einheit ? (a.einheit === '°' ? '' : ' ') + a.einheit : ''}`;
 }
 
 // Findet eine Textstelle, ohne mitten in einer Zahl zu landen („4“ nicht in „4,50“ oder „14“)
@@ -79,7 +83,7 @@ export function stelle(text, such, ab = 0) {
 export function pruefeAufgabe(roh) {
   const fehler = [], hinweise = [], s = v => typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '', liste = v => (Array.isArray(v) ? v : v ? [v] : []).map(s).filter(Boolean);
   const a = { baustein: s(roh?.baustein), niveau: s(roh?.niveau).toUpperCase(), art: s(roh?.art), text: s(roh?.text), tipps: liste(roh?.tipps), loesungsweg: liste(roh?.loesungsweg) };
-  if (!BAUSTEINE[a.baustein]) fehler.push(`Unbekannter Baustein „${a.baustein || 'leer'}“.`);
+  if (!BAUSTEINE[a.baustein]) fehler.push(`Unbekannte Übung „${a.baustein || 'leer'}“.`);
   if (!['A', 'B', 'C'].includes(a.niveau)) fehler.push('Das Niveau muss A, B oder C sein.');
   if (!ARTEN[a.art]) fehler.push(`Unbekannte Aufgabenart „${a.art || 'leer'}“.`);
   if (!a.text) fehler.push('Der Aufgabentext fehlt.');
@@ -91,7 +95,7 @@ export function pruefeAufgabe(roh) {
     if (a.rechnung && zahlVon(a, a.loesung)) try {
       let e = berechnen(a.rechnung); if (a.einheit === '%') e = mal(e, HUNDERT);
       const soll = zahlVon(a, a.loesung), st = (a.loesung.split(',')[1] || '').replace(/\D.*/, '').length;
-      if (!gleich(e, soll)) { if (a.art === 'zahl' && gleich(runden(e, st), soll)) { a.gerundet = true; hinweise.push('Die Lösung ist gerundet. Schreibe die Rundung in den Aufgabentext.'); } else fehler.push(`Nachgerechnet stimmt es nicht: ${a.rechnung} ergibt ${a.art === 'bruch' ? bt(e) : String(+wert(e).toFixed(4)).replace('.', ',')}, angegeben ist ${a.loesung}.`); }
+      if (!gleich(e, soll)) { if (a.art === 'zahl' && gleich(runden(e, st), soll)) { a.gerundet = true; if (!/rund/i.test(a.text)) hinweise.push('Die Lösung ist gerundet. Schreibe die Rundung in den Aufgabentext.'); } else fehler.push(`Nachgerechnet stimmt es nicht: ${a.rechnung} ergibt ${a.art === 'bruch' ? bt(e) : String(+wert(e).toFixed(4)).replace('.', ',')}, angegeben ist ${a.loesung}.`); }
     } catch (e) { hinweise.push(`Die Rechnung lässt sich nicht nachrechnen: ${e.message}`); }
     else if (!a.rechnung) hinweise.push('Ohne Rechnung konnte ich die Lösung nicht nachrechnen. Bitte selbst prüfen.');
   } else if (a.art === 'auswahl') {
@@ -111,7 +115,10 @@ export function pruefeAufgabe(roh) {
   } else if (a.art === 'bild') {
     L(); a.zeilen = Number(roh.zeilen); a.spalten = Number(roh.spalten); const n = a.zeilen * a.spalten; if (!(Number.isInteger(n) && n >= 2 && n <= 100)) fehler.push('Die Fläche braucht 2 bis 100 Teile.'); else { const x = lesen(a.loesung); if (x && (wert(x) <= 0 || wert(x) > 1 || Math.abs(wert(x) * n - Math.round(wert(x) * n)) > 1e-9)) fehler.push('Der Anteil lässt sich mit dieser Fläche nicht genau färben.'); }
   }
-  const b = roh?.bild; if (b?.balken != null && b.balken >= 0 && b.balken <= 100) a.bild = { balken: +b.balken }; else if (b?.zeilen) a.bild = { zeilen: Math.min(10, +b.zeilen), spalten: Math.min(20, +b.spalten), gefaerbt: +b.gefaerbt };
+  const b = roh?.bild; if (b?.balken != null && b.balken >= 0 && b.balken <= 100) a.bild = { balken: +b.balken }; else if (b?.kreis >= 2 && b.kreis <= 24) a.bild = { kreis: +b.kreis, gefaerbt: +b.gefaerbt || 0 };
+  else if (Array.isArray(b?.stapel) || Array.isArray(b?.torte)) { const v = (b.stapel || b.torte).map(Number); if (v.every(x => x > 0) && Math.abs(v.reduce((x, y) => x + y, 0) - 100) < .01 && v.length <= 8) a.bild = { [b.stapel ? 'stapel' : 'torte']: v, namen: liste(b.namen), ...(b.frage != null ? { frage: +b.frage } : {}) }; }
+  else if (Array.isArray(b?.tabelle)) a.bild = { tabelle: b.tabelle.filter(Array.isArray).map(r => r.map(s)) };
+  else if (b?.zeilen) a.bild = { zeilen: Math.min(10, +b.zeilen), spalten: Math.min(20, +b.spalten), gefaerbt: +b.gefaerbt };
   const k = roh?.textaufgabe;
   if (k && typeof k === 'object') {
     const da = (t, was) => { const ok = stelle(a.text, t) >= 0; if (!ok) hinweise.push(`${was} „${t}“ steht nicht wörtlich im Text und fehlt in der Texthilfe.`); return ok; };
@@ -126,14 +133,17 @@ export function pruefeAufgabe(roh) {
 }
 
 /* Aufgaben aus der KN-App: plan/niveau/gruppe/frage/optionen/richtig/loesung */
-const GRUPPEN = [[/^Grund/, [[/menge/i, 'gr-mengen'], [/ordnen/i, 'gr-strahl'], [/begriff/i, 'gr-begriffe'], [/negativ/i, 'gr-negativ'], [/punkt/i, 'gr-punktstrich'], [/multipli/i, 'gr-mal'], [/divi/i, 'gr-div'], [/subtra/i, 'gr-sub'], [/addi/i, 'gr-add']], 'gr-text'],
-  [/^Bruch/, [[/^kürz/i, 'br-kuerzen'], [/^erweit/i, 'br-erweitern'], [/gleichnamig|rechnen: (addi|sub)/i, 'br-addsub'], [/^multi|ganze zahl|rechnen: multi/i, 'br-mal'], [/^divi|rechnen: divi/i, 'br-div']], 'br-text'],
-  [/^Prozent/, [[/dezimal|bruch in/i, 'pr-umwandeln'], [/rabatt|erhöh|verminder|vermehr/i, 'pr-rabatt'], [/antiprop/i, 'pr-anti'], [/dreisatz/i, 'pr-dreisatz'], [/^prozentwert/i, 'pr-wert'], [/^prozentsatz/i, 'pr-satz'], [/^grundwert/i, 'pr-grund']], 'pr-text']];
+const GRUPPEN = [
+  [/^Grund/, { A: [[/menge/i, 'gr-mengen'], [/ordnen/i, 'gr-strahl'], [/begriff/i, 'gr-begriffe'], [/negativ/i, 'gr-negativ'], [/multipli/i, 'gr-mal'], [/divi/i, 'gr-div'], [/subtra/i, 'gr-sub'], [/addi/i, 'gr-add']],
+    B: [[/punkt/i, 'gr-punktstrich'], [/negativ/i, 'gr-konto'], [/multipli/i, 'gr-maltext'], [/divi/i, 'gr-divtext'], [/subtra/i, 'gr-subtext'], [/addi/i, 'gr-addtext']], C: [[/kontostand/i, 'gr-konto']] }, 'gr-text'],
+  [/^Bruch/, { A: [[/^kürz/i, 'br-kuerzen'], [/^erweit/i, 'br-erweitern'], [/gleichnamig|addi|sub/i, 'br-addsub'], [/multi|ganze zahl/i, 'br-mal'], [/divi/i, 'br-div']],
+    B: [[/addi|subtra/i, 'br-addtext'], [/anteil von|vervielf/i, 'br-maltext'], [/verteilen/i, 'br-divtext'], [/kürzen/i, 'br-gleich']], C: [[/preis/i, 'br-maltext'], [/portion/i, 'br-divtext'], [/vergleich/i, 'br-ordnen'], [/rechenweg/i, 'br-rechenart']] }, 'br-text'],
+  [/^Prozent/, { A: [[/dezimal|bruch in/i, 'pr-umwandeln'], [/rabatt|erhöh|verminder|vermehr/i, 'pr-rabatt'], [/antiprop/i, 'pr-anti'], [/dreisatz/i, 'pr-dreisatz'], [/^prozentwert/i, 'pr-wert'], [/^prozentsatz/i, 'pr-satz'], [/^grundwert/i, 'pr-grund']],
+    B: [[/rabatt|erhöh|verminder|vermehr/i, 'pr-rabatt'], [/antiprop/i, 'pr-anti'], [/dreisatz/i, 'pr-dreisatz'], [/^(prozentwert|prozentsatz|grundwert)/i, 'pr-gwptext']], C: [[/rabatt|erhöh|verminder|vermehr/i, 'pr-rabatt']] }, 'pr-text']];
 export const istKN = a => !!a && typeof a === 'object' && 'frage' in a && 'optionen' in a && 'plan' in a;
 export function ausKN(k) {
   const g = GRUPPEN.find(([re]) => re.test(k.plan)); if (!g) return { text: k.frage, art: 'auswahl' };
-  const nurText = k.niveau !== 'A' && !/^Rechnen:|^\s*(Berechne|Kürze|Erweitere|Schreibe)/i.test(`${k.gruppe} `.startsWith('Rechnen:') ? 'Rechnen:' : k.frage);
   const weg = String(k.loesung || '').split('\n').map(x => x.trim()).filter(Boolean), tipp = weg.filter(x => !/=/.test(x) && !/^Häufiger Fehler/i.test(x)).slice(0, 1);
-  return { id: k.id, baustein: nurText ? g[2] : g[1].find(([re]) => re.test(k.gruppe))?.[1] || g[2], niveau: k.niveau, art: 'auswahl', text: k.frage, optionen: k.optionen, loesung: k.richtig, tipps: tipp, loesungsweg: weg };
+  return { id: k.id, baustein: (g[1][k.niveau] || []).find(([re]) => re.test(k.gruppe))?.[1] || g[2], niveau: k.niveau, art: 'auswahl', text: k.frage, optionen: k.optionen, loesung: k.richtig, tipps: tipp, loesungsweg: weg };
 }
 export const alleBausteine = () => THEMEN.flatMap(t => t.bausteine);
