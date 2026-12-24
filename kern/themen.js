@@ -1,0 +1,44 @@
+/* Themen und Bausteine. Ein neues Thema (auch für BF2, HBF oder BGY) ist ein weiterer Eintrag hier;
+   Aufgaben kommen dann aus Vorlagen (vorlagen-*.js) oder als eigene Aufgaben aus dem Lehrerbereich.
+   merke: Merksatz wie im HeLP-Plan · beispiel: vorgerechnet, Zeile für Zeile */
+export const NIVEAUS = { A: 'Basis', B: 'Anwendung', C: 'Transfer' };
+export const THEMEN = [
+  { id: 'gr', name: 'Grundrechenarten', kurs: 'BF1', farbe: '#3274B5', bausteine: [
+    { id: 'gr-mengen', name: 'Zahlenmengen', merke: 'ℕ sind die Zahlen zum Zählen: 1, 2, 3 …\nℤ nimmt die Null und die negativen ganzen Zahlen dazu.\nℚ enthält zusätzlich alle Zahlen, die man als Bruch schreiben kann.\nℝ enthält alle Zahlen auf dem Zahlenstrahl, auch π und √2.', beispiel: ['−7 ist negativ, also nicht in ℕ.', '−7 ist eine ganze Zahl, also in ℤ.', 'Die kleinste passende Menge ist ℤ.'] },
+    { id: 'gr-strahl', name: 'Zahlenstrahl', merke: 'Je weiter rechts eine Zahl liegt, desto größer ist sie.\nBei negativen Zahlen gilt: Je näher an der Null, desto größer.', beispiel: ['Vergleiche −8 und −3.', '−3 liegt weiter rechts als −8.', 'Also ist −3 größer als −8.'] },
+    { id: 'gr-begriffe', name: 'Fachbegriffe', merke: 'Addition: Summand + Summand = Wert der Summe\nSubtraktion: Minuend − Subtrahend = Wert der Differenz\nMultiplikation: Faktor · Faktor = Wert des Produkts\nDivision: Dividend : Divisor = Wert des Quotienten', beispiel: ['Bei 25 − 10 = 15 ist 25 der Minuend.', '10 ist der Subtrahend.', '25 − 10 heißt Differenz, 15 ist ihr Wert.'] },
+    { id: 'gr-add', name: 'Addieren', merke: 'Schreibe die Zahlen stellengerecht untereinander: Einer unter Einer, Zehntel unter Zehntel, Komma unter Komma.\nFehlende Nachkommastellen füllst du mit Nullen auf.', beispiel: ['12,5 + 3,45', '= 12,50 + 3,45', '= 15,95'] },
+    { id: 'gr-sub', name: 'Subtrahieren', merke: 'Schreibe Komma unter Komma und fülle mit Nullen auf.\nProbe: Ergebnis plus Subtrahend ergibt wieder den Minuenden.', beispiel: ['20 − 7,55', '= 20,00 − 7,55 = 12,45', 'Probe: 12,45 + 7,55 = 20'] },
+    { id: 'gr-mal', name: 'Multiplizieren', merke: 'Rechne zuerst ohne Komma.\nDas Ergebnis hat so viele Nachkommastellen wie beide Faktoren zusammen.', beispiel: ['24 · 1,2', 'Ohne Komma: 24 · 12 = 288', 'Eine Nachkommastelle: 28,8'] },
+    { id: 'gr-div', name: 'Dividieren', merke: 'Hat der Divisor ein Komma, verschiebst du es bei beiden Zahlen gleich weit nach rechts, bis der Divisor eine ganze Zahl ist.\nProbe: Ergebnis mal Divisor ergibt den Dividenden.', beispiel: ['7,2 : 0,6', '= 72 : 6', '= 12'] },
+    { id: 'gr-negativ', name: 'Negative Zahlen', merke: 'Addieren: auf dem Zahlenstrahl nach rechts gehen.\nSubtrahieren: nach links gehen.\nMinus eine negative Zahl wird zu plus. Bei · und : gilt: gleiche Vorzeichen ergeben plus, verschiedene minus.', beispiel: ['3 − 7', 'Starte bei 3 und gehe 7 Schritte nach links.', '3 − 7 = −4'] },
+    { id: 'gr-punktstrich', name: 'Punkt vor Strich', merke: 'Reihenfolge: zuerst Klammern, dann · und :, zuletzt + und −.', beispiel: ['5 + 3 · 8', 'Zuerst mal: 3 · 8 = 24', 'Dann plus: 5 + 24 = 29'] },
+    { id: 'gr-text', name: 'Textaufgaben', text: true, merke: 'Knacke den Text in 6 Schritten: Lesen, Markieren, Ordnen, Rechenart wählen, Rechnen, Antwort und Probe.\nÜbersetze jede Handlung einzeln in ein Rechenzeichen.', beispiel: ['„3 Kisten mit je 8 Büchern und 5 einzelne Bücher“', '„mit je“ heißt mal, „und“ heißt plus.', '3 · 8 + 5 = 29'] },
+  ] },
+  { id: 'br', name: 'Bruchrechnung', kurs: 'BF1', farbe: '#98FAEA', bausteine: [
+    { id: 'br-anteil', name: 'Anteile sehen', merke: 'Der Nenner gibt an, in wie viele gleich große Teile das Ganze zerlegt ist.\nDer Zähler gibt an, wie viele Teile du betrachtest.', beispiel: ['Ein Ganzes hat 8 gleiche Teile, 3 sind gefärbt.', 'Nenner 8, Zähler 3', 'Der Anteil ist 3/8.'] },
+    { id: 'br-kuerzen', name: 'Kürzen', merke: 'Teile Zähler und Nenner durch dieselbe Zahl. Der Wert bleibt gleich.\nMit dem größten gemeinsamen Teiler (ggT) kürzt du in einem Schritt vollständig.', beispiel: ['Kürze 6/24.', 'Der ggT von 6 und 24 ist 6.', '6 : 6 = 1 und 24 : 6 = 4, also 1/4'] },
+    { id: 'br-erweitern', name: 'Erweitern', merke: 'Multipliziere Zähler und Nenner mit derselben Zahl. Der Wert bleibt gleich.', beispiel: ['Erweitere 2/3 auf den Nenner 6.', '3 · 2 = 6, also mit 2 erweitern.', '2/3 = 4/6'] },
+    { id: 'br-ordnen', name: 'Brüche vergleichen', merke: 'Mache die Brüche gleichnamig. Dann entscheidet der Zähler, welcher Bruch größer ist.', beispiel: ['Vergleiche 2/3 und 3/5.', 'Hauptnenner 15: 10/15 und 9/15', 'Also ist 2/3 größer.'] },
+    { id: 'br-addsub', name: 'Addieren und Subtrahieren', merke: 'Mache die Brüche zuerst gleichnamig.\nAddiere oder subtrahiere dann nur die Zähler. Der Nenner bleibt.', beispiel: ['3/4 + 1/6', 'Hauptnenner 12: 9/12 + 2/12', '= 11/12'] },
+    { id: 'br-mal', name: 'Multiplizieren', merke: 'Zähler mal Zähler, Nenner mal Nenner.\nEine ganze Zahl multiplizierst du nur mit dem Zähler.', beispiel: ['3/4 · 2/5', 'Zähler 3 · 2 = 6, Nenner 4 · 5 = 20', '6/20 = 3/10'] },
+    { id: 'br-div', name: 'Dividieren', merke: 'Multipliziere den ersten Bruch mit dem Kehrwert des zweiten.\nDen Kehrwert erhältst du, indem du Zähler und Nenner vertauschst.', beispiel: ['2/3 : 4/5', 'Kehrwert von 4/5 ist 5/4: 2/3 · 5/4', '= 10/12 = 5/6'] },
+    { id: 'br-text', name: 'Textaufgaben', text: true, merke: 'kommt dazu: plus · geht weg: minus\nein Teil „von“ etwas: mal · mehrmals dieselbe Menge: mal\ngerecht aufteilen: geteilt · „Wie oft passt …?“: geteilt', beispiel: ['Lena hat 3/4 Tafel und gibt Max 2/3 davon.', '„davon“ heißt mal: 2/3 · 3/4', '= 6/12 = 1/2 Tafel'] },
+  ] },
+  { id: 'pr', name: 'Prozentrechnung', kurs: 'BF1', farbe: '#A4F76A', bausteine: [
+    { id: 'pr-umwandeln', name: 'Prozent, Bruch, Dezimalzahl', merke: 'Prozent heißt Hundertstel: 7 % = 7/100 = 0,07.\nVom Bruch zu Prozent: auf den Nenner 100 bringen oder Zähler durch Nenner teilen.', beispiel: ['Schreibe 7/25 in Prozent.', 'Mit 4 erweitern: 28/100', '= 28 %'] },
+    { id: 'pr-begriffe', name: 'G, W und p % erkennen', merke: 'Grundwert G: das Ganze, 100 %. Er steht oft nach „von“.\nProzentwert W: der Anteil als Zahl.\nProzentsatz p %: der Anteil in Prozent.', beispiel: ['„30 von 120 Kunden zahlen bar. Wie viel Prozent sind das?“', 'G = 120, W = 30', 'Gesucht ist p %.'] },
+    { id: 'pr-wert', name: 'Prozentwert berechnen', merke: 'W = G · p %\nMit Dreisatz: 100 % ist G, dann auf 1 % teilen, dann mal p.', beispiel: ['12 % von 250', '1 % sind 250 : 100 = 2,5', '12 % sind 2,5 · 12 = 30'] },
+    { id: 'pr-satz', name: 'Prozentsatz berechnen', merke: 'p % = W : G\nTeile den Anteil durch das Ganze und schreibe das Ergebnis in Prozent.', beispiel: ['27 € von 36 €', '27 : 36 = 0,75', '= 75 %'] },
+    { id: 'pr-grund', name: 'Grundwert berechnen', merke: 'G = W : p %\nMit Dreisatz: durch p teilen ergibt 1 %, mal 100 ergibt das Ganze.', beispiel: ['16 % sind 124', '1 % sind 124 : 16 = 7,75', '100 % sind 7,75 · 100 = 775'] },
+    { id: 'pr-dreisatz', name: 'Dreisatz (proportional)', merke: 'Je mehr, desto mehr: Beide Größen wachsen im gleichen Verhältnis.\nRechne zuerst auf 1 herunter (teilen), dann auf die gesuchte Menge hinauf (mal).', beispiel: ['5 Flaschen kosten 4,50 €. Was kosten 8?', '1 Flasche: 4,50 : 5 = 0,90 €', '8 Flaschen: 0,90 · 8 = 7,20 €'] },
+    { id: 'pr-anti', name: 'Dreisatz (antiproportional)', merke: 'Je mehr, desto weniger.\nAuf dem Weg über die 1 sind · und : vertauscht: erst mal, dann geteilt.', beispiel: ['2 Aushilfen brauchen 6 Stunden. Wie lange brauchen 3?', '1 Aushilfe: 6 · 2 = 12 Stunden', '3 Aushilfen: 12 : 3 = 4 Stunden'] },
+    { id: 'pr-rabatt', name: 'Rabatt und Erhöhung', merke: 'Erhöhung um 20 %: mal 1,20 (120 %)\nRabatt von 25 %: mal 0,75 (75 %)\nRückwärts zum alten Preis: durch den neuen Prozentsatz teilen.', beispiel: ['Nach 25 % Rabatt kostet ein Artikel 1,80 €.', '1,80 € sind noch 75 % vom alten Preis.', '1,80 : 0,75 = 2,40 €'] },
+    { id: 'pr-diagramm', name: 'Prozente darstellen', merke: 'Der volle Balken und der volle Kreis sind 100 %.\nIm Kreisdiagramm gilt: 1 % entspricht 3,6°.', beispiel: ['Welcher Winkel gehört zu 25 %?', '25 · 3,6° = 90°'] },
+    { id: 'pr-text', name: 'Textaufgaben', text: true, merke: 'Ordne zuerst jede Zahl zu: Ist sie G, W oder p %?\nDanach weißt du, welche Größe gesucht ist und welche Formel passt.', beispiel: ['„15 % der 80 Artikel sind Obst.“', 'p % = 15 %, G = 80, gesucht ist W.', '80 · 15 % = 12 Artikel'] },
+  ] },
+];
+export const BAUSTEINE = Object.fromEntries(THEMEN.flatMap(t => t.bausteine.map(b => [b.id, { ...b, thema: t }])));
+
+// Voller Name, weil „Dividieren“ oder „Textaufgaben“ in mehreren Themen vorkommen
+export const vollname = id => BAUSTEINE[id] ? `${BAUSTEINE[id].thema.name}: ${BAUSTEINE[id].name}` : String(id || 'Baustein fehlt');

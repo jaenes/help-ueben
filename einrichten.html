@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HeLP Üben einrichten</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="stil.css"></head>
+<body class="lehrkraft"><main class="lehrer inhalt"><h1>HeLP Üben einrichten</h1><p>Einmalig, durch Besitzer der HeLP-Seite. Es wird nur Fehlendes angelegt. Vorhandenes wird nie geändert oder gelöscht.</p><p id="meldung" role="status"></p>
+<section class="karte"><h2>1. Anmelden</h2><p id="konto">Nicht angemeldet.</p><button class="knopf" id="an">Mit Schulkonto anmelden</button></section>
+<section class="karte"><h2>2. Listen</h2><div class="oben"><button class="knopf zwei" id="pruefen" disabled>Nur prüfen</button><button class="knopf" id="anlegen" disabled>Fehlende Listen anlegen</button></div><div class="tab" id="listen"></div></section>
+<section class="karte"><h2>3. Rechte</h2><p>Stelle die Rechte sofort nach dem Anlegen ein, bevor die Lernenden Zugang bekommen. Die Schritte stehen in EINRICHTUNG.md.</p></section></main>
+<script src="msal/msal-browser.min.js"></script><script type="module">
+import { LISTEN, seiteHolen, listenPruefen, listenAnlegen, rechteLink, erweitertLink } from './kern/listen.js';
+import { anmeldung } from './kern/graph.js';
+import { esc } from './ansicht/ui.js';
+const $ = id => document.getElementById(id), SOLL = { lesen: 'lesen', eigene: 'nur eigene Einträge' }; let a;
+const melde = (t, art = '') => { $('meldung').textContent = t; $('meldung').className = art; };
+const konto = () => { const k = a?.konto(); $('konto').textContent = k ? `Angemeldet als ${k.username}` : 'Nicht angemeldet.'; $('pruefen').disabled = $('anlegen').disabled = !k; };
+async function tun(t, f) { const b = document.querySelectorAll('button'); b.forEach(x => { x.disabled = true; }); melde(t); try { await f(); } catch (e) { melde(e.message, 'nein'); } b.forEach(x => { x.disabled = false; }); konto(); }
+const tabelle = v => { $('listen').innerHTML = `<table class="liste"><thead><tr><th>Liste</th><th>Stand</th><th>Lernende dürfen</th><th></th></tr></thead><tbody>${v.map(l => `<tr><td>${l.name}</td><td class="${l.id && !l.fehlt.length ? 'ja' : 'nein'}">${!l.id ? 'fehlt' : l.fehlt.length ? 'Spalten fehlen: ' + esc(l.fehlt.join(', ')) : 'vollständig'}</td><td>${SOLL[LISTEN[l.name].lernende] || 'nichts'}</td><td>${l.id ? `<a target="_blank" rel="noopener" href="${esc(rechteLink(l.id))}">Rechte</a>${LISTEN[l.name].lernende === 'eigene' ? ` <a target="_blank" rel="noopener" href="${esc(erweitertLink(l.id))}">Erweitert</a>` : ''}` : ''}</td></tr>`).join('')}</tbody></table>`; };
+$('an').onclick = () => tun('Anmeldung läuft …', async () => { a ??= await anmeldung(); await a.anmelden(); melde(''); });
+$('pruefen').onclick = () => tun('Prüfe …', async () => { tabelle(await listenPruefen(a.graph, await seiteHolen(a.graph))); melde('Geprüft. Es wurde nichts verändert.'); });
+$('anlegen').onclick = () => { if (confirm('Die fehlenden Listen jetzt auf der HeLP-Seite anlegen?')) tun('Lege an …', async () => { tabelle(await listenAnlegen(a.graph, await seiteHolen(a.graph), t => melde(t))); melde('Fertig. Stelle jetzt bei jeder Liste die Rechte ein.', 'ja'); }); };
+tun('', async () => { a = await anmeldung(); });
+</script></body></html>
