@@ -19,6 +19,8 @@ export async function anmeldung(cfg = SCHULE) {
   return {
     konto: () => pca.getActiveAccount(),
     async anmelden() { pca.setActiveAccount((await pca.loginPopup({ scopes: ['Sites.ReadWrite.All'], prompt: 'select_account' })).account); },
+    // Meldet nur diese App ab. Beim nächsten Anmelden fragt Microsoft wieder nach dem Konto.
+    async abmelden() { const account = pca.getActiveAccount(); await pca.clearCache({ account }); pca.setActiveAccount(null); },
     async graph(pfad, { method, json, scopes = ['Sites.ReadWrite.All'] } = {}) {
       const t = await token(scopes);
       const r = await fetch(/^https:/.test(pfad) ? pfad : 'https://graph.microsoft.com/v1.0' + pfad, {
