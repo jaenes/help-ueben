@@ -18,7 +18,7 @@ async function live() {
   let a, fehler = '';
   for (;;) {
     try { a ??= await anmeldung(); const k = a.konto(); if (k) { const s = await spSpeicher(a.graph); abmelden = a.abmelden; return { s, ich: { id: k.localAccountId, name: k.name || k.username } }; } } catch (e) { fehler = e.message; }
-    await new Promise(weiter => { app.innerHTML = `<main class="anmelden"><img src="icon.png" alt="HeLP"><h1>HeLP Üben</h1><p>Melde dich mit deinem Schulkonto an.</p><p class="nein" role="alert">${esc(fehler)}</p><button class="knopf">Mit Microsoft anmelden</button></main>`; app.querySelector('button').onclick = async () => { fehler = ''; try { a ??= await anmeldung(); await a.anmelden(); } catch (e) { fehler = e?.errorCode === 'user_cancelled' ? 'Die Anmeldung wurde abgebrochen.' : e.message; } weiter(); }; });
+    await new Promise(weiter => { app.innerHTML = `<main class="anmelden"><img src="icon.png" alt="HeLP"><h1>HeLP Yourself</h1><p>Melde dich mit deinem Schulkonto an.</p><p class="nein" role="alert">${esc(fehler)}</p><button class="knopf">Mit Microsoft anmelden</button></main>`; app.querySelector('button').onclick = async () => { fehler = ''; try { a ??= await anmeldung(); await a.anmelden(); } catch (e) { fehler = e?.errorCode === 'user_cancelled' ? 'Die Anmeldung wurde abgebrochen.' : e.message; } weiter(); }; });
   }
 }
 async function klasseWaehlen() {
@@ -31,7 +31,7 @@ async function zeigen() {
   const n = ++lauf, [w, x, y] = location.hash.replace(/^#\/?/, '').split('/'), alsLehrer = w === 'lehrer' && lehrkraft;
   try {
     if (!alsLehrer && !ich.klasse) await klasseWaehlen();
-    app.innerHTML = `<nav class="kopf"><a href="#/${alsLehrer ? 'lehrer' : ''}" class="marke"><img src="icon.png" alt="">HeLP Üben</a>${sp.demo ? '<span class="probe">Probebetrieb mit erfundenen Daten</span>' : ''}<span class="rechts">${lehrkraft ? `<a class="knopf zwei" href="#/${alsLehrer ? '' : 'lehrer'}">${alsLehrer ? 'Schüleransicht' : 'Lehrerbereich'}</a>` : ''}${alsLehrer ? '' : `${person(ich.name)}<span class="name">${esc(ich.name)}</span>`}${abKnopf()}</span></nav><div id="seite"><p class="laden">Einen Moment …</p></div>`;
+    app.innerHTML = `<nav class="kopf"><a href="#/${alsLehrer ? 'lehrer' : ''}" class="marke"><img src="icon.png" alt="">HeLP Yourself</a>${sp.demo ? '<span class="probe">Probebetrieb mit erfundenen Daten</span>' : ''}<span class="rechts">${lehrkraft ? `<a class="knopf zwei" href="#/${alsLehrer ? '' : 'lehrer'}">${alsLehrer ? 'Schüleransicht' : 'Lehrerbereich'}</a>` : ''}${alsLehrer ? '' : `${person(ich.name)}<span class="name">${esc(ich.name)}</span>`}${abKnopf()}</span></nav><div id="seite"><p class="laden">Einen Moment …</p></div>`;
     abAn(); document.body.className = alsLehrer ? 'lehrkraft' : ''; const s = document.createElement('div'); 
     app.querySelector('#seite').replaceChildren(s); s.innerHTML = '<p class="laden">Einen Moment …</p>'; scrollTo(0, 0);
     await (alsLehrer ? lehrer(s, sp, x, y) : w === 'la' ? lernaufgabe(s, sp, ich, x) : w === 'b' ? baustein(s, sp, ich, x) : w === 'ueben' ? ueben(s, sp, ich, x, y) : start(s, sp, ich));

@@ -1,4 +1,4 @@
-# HeLP Üben in Betrieb nehmen
+# HeLP Yourself in Betrieb nehmen
 
 Stand 24.12.2026: Schritte 1 bis 4 sind auf der HeLP-Seite erledigt und mit einem Lehrerkonto getestet. Der Test mit einem Schülerkonto (Schritt 5) steht noch aus.
 

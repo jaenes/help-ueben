@@ -1,4 +1,4 @@
-# HeLP Üben
+# HeLP Yourself
 
 Lern- und Übungsplattform für die BF1 (Mathematik): Grundrechenarten, Bruchrechnung, Prozentrechnung.
 Reine Webseite ohne Build-Schritt; gespeichert wird in SharePoint-Listen der Schule.
