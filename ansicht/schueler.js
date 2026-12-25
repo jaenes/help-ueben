@@ -1,3 +1,4 @@
+import { aktuelleKlasse } from '../kern/klasse.js';
 import { THEMEN, BAUSTEINE, LERNAUFGABEN, NIVEAUS, laName, bereich } from '../kern/themen.js';
 import { niveausVon, rundeZiehen, pruefeAntwort, loesungText, ausVorlage } from '../kern/aufgabe.js';
 import { versuche, stand, empfehlung, bereitschaft, auftragStand, sicher, montag, tagVon, RUNDE, TAG } from '../kern/auswertung.js';
@@ -55,7 +56,7 @@ export async function ueben(el, sp, ich, id, niveau) {
   if (!liste.length) { location.hash = '#/b/' + id; return; }
   const beginn = new Date(sp.jetzt()).toISOString(); let i = 0, eintrag = null, kette = Promise.resolve(), speicherFehler = false, zusatz = 0;
   const felder = () => ({ Gesamt: D.length, Richtig: D.filter(sicher).length, Sekunden: D.reduce((s, x) => s + x.t, 0), Details: JSON.stringify(D) });
-  const speichern = () => { kette = kette.then(async () => { if (!D.length) return; if (!eintrag) eintrag = (await sp.neu('UE_Runden', { Title: ich.name, Klasse: ich.klasse, Baustein: id, Niveau: niveau, Beginn: beginn, ...felder() })).id; else await sp.setzen('UE_Runden', eintrag, felder()); speicherFehler = false; }).catch(() => { speicherFehler = true; }).then(() => { const s = el.querySelector('.speichern'); if (s) s.hidden = !speicherFehler; }); return kette; };
+  const speichern = () => { kette = kette.then(async () => { if (!D.length) return; if (!eintrag) eintrag = (await sp.neu('UE_Runden', { Title: ich.name, Klasse: await aktuelleKlasse(sp, ich), Baustein: id, Niveau: niveau, Beginn: beginn, ...felder() })).id; else await sp.setzen('UE_Runden', eintrag, felder()); speicherFehler = false; }).catch(() => { speicherFehler = true; }).then(() => { const s = el.querySelector('.speichern'); if (s) s.hidden = !speicherFehler; }); return kette; };
   el.innerHTML = `<main class="uebung" style="${themaStil(b.thema.farbe)}"><header><a href="${heim(b)}" class="zurueck">Beenden</a><b>${b.text ? esc(b.thema.name) + ': ' : ''}${esc(b.name)} <span>Niveau ${niveau}</span></b><button class="knopf zwei" data-merk aria-expanded="false">Merksatz</button></header><div class="weg" role="img"></div><aside class="erklaerung" hidden>${erklaerung(b)}</aside><p class="speichern" role="alert" hidden>Dein Fortschritt konnte gerade nicht gespeichert werden. Übe ruhig weiter, bei der nächsten Aufgabe wird es noch einmal versucht.</p><div class="platz"></div></main>`;
   const platz = el.querySelector('.platz'), weg = el.querySelector('.weg'), merk = el.querySelector('[data-merk]');
   merk.onclick = () => { const a = el.querySelector('aside'); a.hidden = !a.hidden; merk.setAttribute('aria-expanded', !a.hidden); };

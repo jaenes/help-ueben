@@ -4,6 +4,7 @@ import { demoSpeicher } from '../kern/speicher-demo.js';
 import { spSpeicher } from '../kern/speicher-sp.js';
 import { anmeldung } from '../kern/graph.js';
 import { demoFuellen, demoIch } from '../kern/demo-daten.js';
+import { aktuelleKlasse } from '../kern/klasse.js';
 import { esc, person } from './ui.js';
 import { start, lernaufgabe, baustein, ueben } from './schueler.js';
 import { nachweis } from './nachweis.js';
@@ -31,8 +32,8 @@ let lauf = 0;
 async function zeigen() {
   const n = ++lauf, [w, x, y] = location.hash.replace(/^#\/?/, '').split('/'), alsLehrer = w === 'lehrer' && lehrkraft;
   try {
-    if (!alsLehrer && !ich.klasse) await klasseWaehlen();
-    app.innerHTML = `<nav class="kopf"><a href="#/${alsLehrer ? 'lehrer' : ''}" class="marke"><img src="icon.png" alt="">HeLP Yourself</a>${sp.demo ? '<span class="probe">Probebetrieb mit erfundenen Daten</span>' : ''}<span class="rechts">${lehrkraft ? `<a class="knopf zwei" href="#/${alsLehrer ? '' : 'lehrer'}">${alsLehrer ? 'Schüleransicht' : 'Lehrerbereich'}</a>` : ''}${alsLehrer ? '' : `${person(ich.name)}<span class="name">${esc(ich.name)}</span>`}${abKnopf()}</span></nav><div id="seite"><p class="laden">Einen Moment …</p></div>`;
+    if (!alsLehrer) { if (ich.klasse) await aktuelleKlasse(sp, ich); else await klasseWaehlen(); }
+    app.innerHTML = `<nav class="kopf"><a href="#/${alsLehrer ? 'lehrer' : ''}" class="marke"><img src="icon.png" alt="">HeLP Yourself</a>${sp.demo ? '<span class="probe">Probebetrieb mit erfundenen Daten</span>' : ''}<span class="rechts">${lehrkraft ? `<a class="knopf zwei" href="#/${alsLehrer ? '' : 'lehrer'}">${alsLehrer ? 'Schüleransicht' : 'Lehrerbereich'}</a>` : ''}${alsLehrer ? '' : `${person(ich.name)}<span class="wersteht"><span class="name">${esc(ich.name)}</span><span class="klasse">${esc(ich.klasse)}</span></span>`}${abKnopf()}</span></nav><div id="seite"><p class="laden">Einen Moment …</p></div>`;
     abAn(); document.body.className = alsLehrer ? 'lehrkraft' : ''; const s = document.createElement('div'); 
     app.querySelector('#seite').replaceChildren(s); s.innerHTML = '<p class="laden">Einen Moment …</p>'; scrollTo(0, 0);
     await (alsLehrer ? lehrer(s, sp, x, y) : w === 'la' ? lernaufgabe(s, sp, ich, x) : w === 'b' ? baustein(s, sp, ich, x) : w === 'ueben' ? ueben(s, sp, ich, x, y) : w === 'kn' ? nachweis(s, sp, ich, x, y) : start(s, sp, ich));

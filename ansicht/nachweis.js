@@ -1,5 +1,6 @@
 /* Könnensnachweis üben: #/kn/<Thema> Auswahl · #/kn/<Thema>/<Niveau> Durchlauf.
    Während des Durchlaufs gibt es wie in der Prüfung keine Hilfe und keine Rückmeldung, danach zu jeder Aufgabe den Rechenweg. */
+import { aktuelleKlasse } from '../kern/klasse.js';
 import { THEMEN, BAUSTEINE, NIVEAUS } from '../kern/themen.js';
 import { NACHWEIS, ZEITEN, anzahlVon, nachweisZiehen, nachweisAuswerten, antwortText, bestanden, durchlaeufe } from '../kern/nachweis.js';
 import { pruefeAntwort, loesungText } from '../kern/aufgabe.js';
@@ -66,7 +67,7 @@ async function durchlauf(el, sp, ich, t, niveau) {
     scrollTo(0, 0); const m = el.querySelector('.speichern');
     const speichern = async () => {
       m.hidden = false; m.textContent = 'Wird gespeichert …';
-      try { await sp.neu('UE_Runden', { Title: ich.name, Klasse: ich.klasse, Baustein: 'kn-' + t.id, Niveau: niveau, Beginn: new Date(z.beginn).toISOString(), Gesamt: D.length, Richtig: richtig, Sekunden: D.reduce((s, x) => s + x.t, 0), Details: JSON.stringify(D) }); merken(ich, null); m.hidden = true; }
+      try { await sp.neu('UE_Runden', { Title: ich.name, Klasse: await aktuelleKlasse(sp, ich), Baustein: 'kn-' + t.id, Niveau: niveau, Beginn: new Date(z.beginn).toISOString(), Gesamt: D.length, Richtig: richtig, Sekunden: D.reduce((s, x) => s + x.t, 0), Details: JSON.stringify(D) }); merken(ich, null); m.hidden = true; }
       catch { m.innerHTML = 'Dein Ergebnis konnte nicht gespeichert werden. <button class="knopf zwei">Noch einmal versuchen</button>'; m.querySelector('button').onclick = speichern; }
     };
     await speichern();

@@ -86,3 +86,5 @@ h1,h2,h3,p,dl,dd,ul,ol,figure{margin:0}ul,ol{padding:0;list-style:none}h1{font-s
 @media(max-width:640px){.nummern button{width:40px;height:40px}.knuhr{font-size:20px;padding:4px 12px;min-width:78px}.niveaus a{flex-wrap:wrap;padding:14px 16px}.niveaus a>span:not(.blatt){flex:1}.kn .niveaus em{width:100%}}
 .uebung.kn>header{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:-8px 0}
 @media(max-width:640px){.uebung.kn>header{flex-wrap:nowrap;gap:12px}.uebung.kn>header b{font-size:15px;line-height:1.25}.uebung.kn>header b span{display:block;margin:0}.nummern{gap:5px}.nummern button{width:38px;height:38px}}
+.wersteht{display:grid;line-height:1.2}.klasse{font-size:14px;color:var(--leise)}.umzug{margin-left:auto;display:grid;grid-template-columns:minmax(150px,220px) auto;gap:4px 10px;align-items:end}.umzug p{grid-column:1/-1;font-size:14px;margin:0}
+@media(max-width:760px){.wer{flex-wrap:wrap}.umzug{margin-left:0;width:100%;grid-template-columns:1fr auto}}
