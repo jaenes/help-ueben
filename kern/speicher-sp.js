@@ -3,16 +3,20 @@
 import { LISTEN, SEITE, seitenweise, seiteHolen } from './listen.js';
 // So lange gilt Gelesenes ohne neue Abfrage; eigenes Schreiben verwirft den Zwischenstand sofort
 const FRISCH = { UE_Runden: 2e4, UE_Lernende: 6e4, UE_Klassen: 3e5, UE_Auftraege: 6e4, UE_Aufgaben: 12e4, UE_Lehrkraefte: 3e5 };
+// „Nur eigene Einträge“ gilt für jede App ohne dieses Recht, auch wenn die angemeldete Person mehr darf. Nur Lehrkräfte fordern es an.
+const ALLE_SEHEN = ['Sites.Manage.All'];
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 export async function spSpeicher(graphRoh, { seite = SEITE, warte = pause } = {}) {
+  let recht = {};
   async function graph(pfad, opt) {
-    for (let n = 0; ; n++) try { return await graphRoh(pfad, opt); }
+    for (let n = 0; ; n++) try { return await graphRoh(pfad, { ...opt, ...recht }); }
     catch (e) { if (![429, 503, 504].includes(e.status) || n >= 4) throw e; await warte((e.warten || 2 ** n) * 1000); }
   }
   const site = await seiteHolen(graph, seite);
   const da = await seitenweise(graph, `/sites/${site.id}/lists?$select=id,displayName&$top=200`);
   const ids = Object.fromEntries(da.filter(l => LISTEN[l.displayName]).map(l => [l.displayName, l.id]));
+  if (ids.UE_Lehrkraefte) recht = { scopes: ALLE_SEHEN };
   const pfad = liste => { if (!ids[liste]) throw new Error(`Dieses Konto hat keinen Zugriff auf ${liste}.`); return `/sites/${site.id}/lists/${ids[liste]}/items`; };
   const cache = new Map(), horcher = new Set(), reihe = new Map(); let versatz = 0;
   const eintrag = x => ({ ...x.fields, id: String(x.id), geaendert: x.lastModifiedDateTime, von: x.createdBy?.user?.id || '', vonName: x.createdBy?.user?.displayName || '' });

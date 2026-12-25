@@ -34,6 +34,12 @@ test('SharePoint: Person kommt aus dem Konto, nicht aus einem Feld', async () =>
   const log = [], graph = async (p, o) => { log.push([p, o]); if (p.startsWith('/sites/bbs')) return { id: 'S' }; if (p.includes('/lists?')) return { value: [{ id: 'L', displayName: 'UE_Runden' }] }; return { value: [{ id: 7, fields: { Title: 'gefälscht', Klasse: 'K' }, createdBy: { user: { id: 'oid', displayName: 'Echt' } } }] }; };
   const sp = await spSpeicher(graph), [r] = await sp.alle('UE_Runden', { Klasse: 'K' }); assert.equal(r.von, 'oid'); assert.equal(r.vonName, 'Echt'); assert.equal(sp.sieht('UE_Lehrkraefte'), false); assert.match(decodeURIComponent(log[2][0]), /fields\/Klasse eq 'K'/);
 });
+test('SharePoint: nur Lehrkräfte fordern das Recht an, alle Einträge zu sehen', async () => {
+  for (const [listen, soll] of [[['UE_Runden'], undefined], [['UE_Runden', 'UE_Lehrkraefte'], 'Sites.Manage.All']]) {
+    const log = [], sp = await spSpeicher(async (p, o) => { log.push(o?.scopes?.[0]); return p.startsWith('/sites/bbs') ? { id: 'S' } : { value: p.includes('/lists?') ? listen.map(n => ({ id: n, displayName: n })) : [] }; });
+    await sp.alle('UE_Runden'); await sp.setzen('UE_Runden', '1', { Klasse: 'K' }); assert.deepEqual(log, [undefined, undefined, soll, soll]);
+  }
+});
 test('Listen anlegen: nur Fehlendes, mit dem richtigen Recht', async () => {
   const lists = [{ id: 'k', displayName: 'UE_Klassen' }], sp = { k: [{ name: 'Title' }] }, post = [];
   const graph = async (p, o) => { if (o?.json) { post.push([p, o]); if (p.endsWith('/lists')) { const id = o.json.displayName; lists.push({ id, displayName: id }); sp[id] = o.json.columns; } else sp[p.split('/lists/')[1].split('/')[0]].push(o.json); return {}; } return { value: p.includes('/columns') ? sp[p.split('/lists/')[1].split('/')[0]] : lists }; };

@@ -16,6 +16,7 @@ Stand 24.12.2026: Schritte 1 bis 4 sind auf der HeLP-Seite erledigt und mit eine
 
    „Nur eigene“ steht in den Listeneinstellungen unter „Erweitert“: nur eigene Elemente lesen, nur eigene erstellen und bearbeiten.
    Lehrkräfte (Gruppe „HeLP Lehrkräfte“) brauchen für UE_Lernende und UE_Runden die Stufe „Entwerfen“. Mit „Bearbeiten“ sehen sie nur ihre eigenen Einträge.
+   Zusätzlich braucht die App in Entra die delegierte Berechtigung `Sites.Manage.All` mit Administratorzustimmung (seit 25.12.2026 erteilt). Ohne sie sehen auch Lehrkräfte nur ihre eigenen Einträge. Nur Lehrkräfte fordern sie an.
 5. **Prüfen.** Mit einem Test-Schülerkonto anmelden: Der Lehrerbereich darf nicht erscheinen, und in UE_Runden darf nur Eigenes sichtbar sein.
 6. **Klassen anlegen** im Lehrerbereich. Die Lernenden öffnen `index.html?live` und wählen einmal ihre Klasse.
 
