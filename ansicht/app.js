@@ -1,4 +1,4 @@
-/* Start und Wege: #/ Übersicht · #/la/<Lernaufgabe> · #/b/<Baustein> · #/ueben/<Baustein>/<Niveau> · #/lehrer/<Reiter>
+/* Start und Wege: #/ Übersicht · #/la/<Lernaufgabe> · #/b/<Baustein> · #/ueben/<Baustein>/<Niveau> · #/kn/<Thema>/<Niveau> · #/lehrer/<Reiter>
    ?live meldet am Schulkonto an, sonst läuft der Probebetrieb mit erfundenen Daten in diesem Browser. */
 import { demoSpeicher } from '../kern/speicher-demo.js';
 import { spSpeicher } from '../kern/speicher-sp.js';
@@ -6,6 +6,7 @@ import { anmeldung } from '../kern/graph.js';
 import { demoFuellen, demoIch } from '../kern/demo-daten.js';
 import { esc, person } from './ui.js';
 import { start, lernaufgabe, baustein, ueben } from './schueler.js';
+import { nachweis } from './nachweis.js';
 import { lehrer } from './lehrer.js';
 const app = document.querySelector('#app'), LIVE = new URLSearchParams(location.search).has('live');
 // Manche Browser sperren den Speicher bei Dateien vom Desktop; dann hält die Probe bis zum Neuladen
@@ -34,7 +35,7 @@ async function zeigen() {
     app.innerHTML = `<nav class="kopf"><a href="#/${alsLehrer ? 'lehrer' : ''}" class="marke"><img src="icon.png" alt="">HeLP Yourself</a>${sp.demo ? '<span class="probe">Probebetrieb mit erfundenen Daten</span>' : ''}<span class="rechts">${lehrkraft ? `<a class="knopf zwei" href="#/${alsLehrer ? '' : 'lehrer'}">${alsLehrer ? 'Schüleransicht' : 'Lehrerbereich'}</a>` : ''}${alsLehrer ? '' : `${person(ich.name)}<span class="name">${esc(ich.name)}</span>`}${abKnopf()}</span></nav><div id="seite"><p class="laden">Einen Moment …</p></div>`;
     abAn(); document.body.className = alsLehrer ? 'lehrkraft' : ''; const s = document.createElement('div'); 
     app.querySelector('#seite').replaceChildren(s); s.innerHTML = '<p class="laden">Einen Moment …</p>'; scrollTo(0, 0);
-    await (alsLehrer ? lehrer(s, sp, x, y) : w === 'la' ? lernaufgabe(s, sp, ich, x) : w === 'b' ? baustein(s, sp, ich, x) : w === 'ueben' ? ueben(s, sp, ich, x, y) : start(s, sp, ich));
+    await (alsLehrer ? lehrer(s, sp, x, y) : w === 'la' ? lernaufgabe(s, sp, ich, x) : w === 'b' ? baustein(s, sp, ich, x) : w === 'ueben' ? ueben(s, sp, ich, x, y) : w === 'kn' ? nachweis(s, sp, ich, x, y) : start(s, sp, ich));
   } catch (e) { if (n === lauf) app.innerHTML = `<main class="anmelden"><h1>Das hat nicht geklappt</h1><p>${esc(e.message)}</p><button class="knopf">Neu laden</button>${abKnopf()}</main>`, app.querySelector('button').onclick = () => location.reload(), abAn(); }
 }
 if (LIVE) { const l = await live(); sp = l.s; ich = l.ich; lehrkraft = sp.sieht('UE_Lehrkraefte'); }

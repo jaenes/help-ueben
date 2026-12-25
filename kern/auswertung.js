@@ -1,10 +1,11 @@
 /* Auswertung. Reine Funktionen über Übungsrunden, ohne Oberfläche und ohne Speicher.
+   Durchläufe im Könnensnachweis-Übungsmodus (Baustein „kn-…“) nennen Übung b und Niveau n je Aufgabe; sie zählen beim Lernstand mit, nicht bearbeitete (leer) nicht.
    Eine Runde trägt in Details je Aufgabe: q Quelle, s Startwert, ok gelöst, v Versuche, h Hilfe (0 keine, 1 Tipp, 2 Texthilfe, 3 Lösung), t Sekunden, f Fehlername, x falsche Antwort */
 import { THEMEN, BAUSTEINE, bereich } from './themen.js';
 export const TAG = 864e5, RUNDE = 8;
 export const sicher = d => !!d.ok && d.v === 1 && !d.h;
 export function versuche(runden) {
-  return runden.flatMap(r => { let d = []; try { d = JSON.parse(r.Details || '[]'); } catch { } return (Array.isArray(d) ? d : []).map((x, i) => ({ ...x, baustein: r.Baustein, niveau: r.Niveau, zeit: new Date(r.Beginn).getTime() + i, von: r.von })); }).sort((a, b) => a.zeit - b.zeit);
+  return runden.flatMap(r => { let d = []; try { d = JSON.parse(r.Details || '[]'); } catch { } return (Array.isArray(d) ? d : []).map((x, i) => ({ ...x, baustein: x.b || r.Baustein, niveau: x.n || r.Niveau, zeit: new Date(r.Beginn).getTime() + i, von: r.von, ...(x.b ? { kn: true } : {}) })).filter(x => !x.leer); }).sort((a, b) => a.zeit - b.zeit);
 }
 const quote = v => v.length ? v.filter(sicher).length / v.length : null;
 export const tagVon = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

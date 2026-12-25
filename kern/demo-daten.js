@@ -1,6 +1,7 @@
 /* Erfundene Klasse mit erfundenen Übungsdaten, damit sich die Auswertung ausprobieren lässt. */
 import { zufall } from './rechnen.js';
 import { VORLAGEN, ausVorlage } from './aufgabe.js';
+import { nachweisZiehen } from './nachweis.js';
 import { TAG, montag } from './auswertung.js';
 // Name, Klasse, Können am Anfang, Können jetzt, Runden, Tage seit dem letzten Üben
 const WER = [['Aylin K.', 'BF1 Demo 1', .45, .86, 15, 0], ['Ben R.', 'BF1 Demo 1', .72, .76, 9, 2], ['Chiara L.', 'BF1 Demo 1', .3, .3, 7, 1], ['Dmytro S.', 'BF1 Demo 1', .4, .82, 17, 1], ['Elif T.', 'BF1 Demo 1', .85, .93, 12, 3], ['Finn W.', 'BF1 Demo 1', .6, .55, 3, 19], ['Hana O.', 'BF1 Demo 1', .5, .7, 11, 0], ['Ivo M.', 'BF1 Demo 1', 0, 0, 0, 0], ['Jana P.', 'BF1 Demo 1', .65, .45, 8, 4], ['Kofi A.', 'BF1 Demo 1', .55, .8, 13, 2],
@@ -20,6 +21,11 @@ export async function demoFuellen(sp, jetzt = Date.now()) {
         return gut ? { q, s, ok: 1, v: 1, h: 0, t: z.von(18, 70) } : { q, s, ok: z.r() < .8 ? 1 : 0, v: z.von(2, 3), h: z.r() < .6 ? (Baustein.endsWith('text') ? 2 : 1) : 0, t: z.von(50, 160), ...(f ? { f: f.name, x: f.wert } : {}) }; });
       await sp.neu('UE_Runden', { Title: name, Klasse, Baustein, Niveau, Beginn: Beginn.toISOString(), Gesamt: 8, Richtig: D.filter(d => d.ok && d.v === 1 && !d.h).length, Sekunden: D.reduce((s, d) => s + d.t, 0), Details: JSON.stringify(D), ...id });
     }
+  }
+  // Übungsdurchläufe für den Könnensnachweis: Person, Thema, Niveau, richtige Aufgaben, vor wie vielen Tagen
+  for (const [i, th, Niveau, r, tage] of [[0, 'gr', 'A', 3, 16], [0, 'gr', 'A', 7, 9], [0, 'gr', 'B', 4, 3], [3, 'gr', 'A', 6, 6], [3, 'br', 'A', 5, 2], [4, 'gr', 'C', 5, 5], [6, 'gr', 'A', 2, 4]]) {
+    const D = nachweisZiehen(th, Niveau, [], 100 + i * 10 + tage).map((a, j) => ({ q: +a.quelle, s: a.saat, b: a.baustein, n: a.niveau, ok: j < r ? 1 : 0, v: 1, h: 0, t: 60 + j * 5 }));
+    await sp.neu('UE_Runden', { Title: WER[i][0], Klasse: WER[i][1], Baustein: 'kn-' + th, Niveau, Beginn: new Date(jetzt - tage * TAG).toISOString(), Gesamt: D.length, Richtig: r, Sekunden: D.reduce((s, d) => s + d.t, 0), Details: JSON.stringify(D), von: 'demo-' + i, vonName: WER[i][0] });
   }
   const bis = new Date(montag(jetzt) + 13 * TAG); bis.setHours(23, 59, 0, 0);
   await sp.neu('UE_Auftraege', { Title: 'Textaufgaben zu Brüchen', Klasse: 'BF1 Demo 1', Baustein: 'br-text', Niveau: 'B', Anzahl: 16, Von: new Date(jetzt - 20 * TAG).toISOString(), Bis: bis.toISOString(), Aktiv: true });
