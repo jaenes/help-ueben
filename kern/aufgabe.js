@@ -1,5 +1,5 @@
 /* Das Aufgabenformat der Plattform (help-ueben/1): Vorlagen, eigene Aufgaben und KI-Import benutzen dasselbe.
-   art: zahl | bruch | auswahl | zuordnen | ordnen | strahl | bild */
+   art: zahl | bruch | auswahl | zuordnen | ordnen | strahl | bild | luecken */
 import { schritte, lesen, gleich, berechnen, runden, zufall, wert, bruch, mal, bt } from './rechnen.js';
 import { THEMEN, BAUSTEINE } from './themen.js';
 import { GRUND } from './vorlagen-grund.js';
@@ -8,30 +8,36 @@ import { PROZENT } from './vorlagen-prozent.js';
 import { GRUND_PLAN } from './plan-grund.js';
 import { BRUCH_PLAN } from './plan-bruch.js';
 import { PROZENT_PLAN } from './plan-prozent.js';
+import { GEFUEHRT } from './gefuehrt.js';
+import { pruefeLuecken, gefuellt, lueckenIn, stimmtZeile } from './luecken.js';
 // Die plan-Dateien ergänzen die Vorlagen um Übungen zu den Lernaufgaben und gehen bei gleichem Baustein vor
-export const VORLAGEN = { ...GRUND, ...BRUCH, ...PROZENT, ...GRUND_PLAN, ...BRUCH_PLAN, ...PROZENT_PLAN };
-export const ARTEN = { zahl: 'Zahl eingeben', bruch: 'Bruch eingeben', auswahl: 'Auswahl', zuordnen: 'Zuordnen', ordnen: 'Der Größe nach ordnen', strahl: 'Zahlenstrahl', bild: 'Fläche färben' };
+const BASIS = { ...GRUND, ...BRUCH, ...PROZENT, ...GRUND_PLAN, ...BRUCH_PLAN, ...PROZENT_PLAN };
+// Die angeleiteten Vorlagen stehen immer hinten, damit gespeicherte Nummern gültig bleiben
+export const VORLAGEN = Object.fromEntries([...new Set([...Object.keys(BASIS), ...Object.keys(GEFUEHRT)])].map(id => [id, Object.fromEntries(['A', 'B', 'C'].map(n => [n, [...(BASIS[id]?.[n] || []), ...(GEFUEHRT[id]?.[n] || [])]]).filter(([, l]) => l.length))]));
+export const ARTEN = { zahl: 'Zahl eingeben', bruch: 'Bruch eingeben', auswahl: 'Auswahl', zuordnen: 'Zuordnen', ordnen: 'Der Größe nach ordnen', strahl: 'Zahlenstrahl', bild: 'Fläche färben', luecken: 'Rechenweg mit Lücken' };
 export const BEDEUTUNG = { '+': 'plus', '-': 'minus', '·': 'mal', ':': 'geteilt', G: 'Grundwert G', W: 'Prozentwert W', p: 'Prozentsatz p %' };
 const HUNDERT = bruch(100);
 
 export function ausVorlage(baustein, niveau, nr, saat) {
   const v = VORLAGEN[baustein]?.[niveau]?.[nr]; if (!v) return null;
   const a = v(zufall(saat)); if (a.textaufgabe && (a.loesungsweg || []).length < 2) a.loesungsweg = schritte(a.rechnung, a.einheit) || a.loesungsweg;
+  if (a.art === 'luecken') a.loesungsweg = a.schritte.map(s => gefuellt(s.text));
   return { ...a, baustein, niveau, quelle: `${nr}`, saat };
 }
 // Welche Niveaus gibt es in einem Baustein? eigene: veröffentlichte eigene Aufgaben
 export const niveausVon = (id, eigene = []) => ['A', 'B', 'C'].filter(n => VORLAGEN[id]?.[n]?.length || eigene.some(a => a.baustein === id && a.niveau === n));
 
-/* Stellt eine Übungsrunde zusammen. Eigene Aufgaben kommen gemischt mit Vorlagen dran, seltene zuerst. */
+/* Stellt eine Übungsrunde zusammen. Eigene Aufgaben kommen gemischt mit Vorlagen dran, seltene zuerst.
+   Auf Niveau A ist die erste Hälfte angeleitet (Rechenweg mit Lücken), die zweite rechnen die Lernenden allein. */
 export function rundeZiehen(baustein, niveau, anzahl, eigene = [], zuletzt = [], saat = Math.floor(Math.random() * 2 ** 31)) {
   const z = zufall(saat), v = VORLAGEN[baustein]?.[niveau] || [], frisch = z.mischen(eigene.filter(a => a.baustein === baustein && a.niveau === niveau)).sort((a, b) => zuletzt.includes(a.id) - zuletzt.includes(b.id));
   const nEigen = v.length ? Math.min(frisch.length, Math.ceil(anzahl / 2)) : Math.min(frisch.length, anzahl), aus = frisch.slice(0, nEigen).map(a => ({ ...a })), texte = new Set(aus.map(a => a.text + (a.loesung || '')));
-  const reihe = z.mischen(v.map((_, i) => i));
+  const nr = z.mischen(v.map((_, i) => i)), art = v.map((_, i) => ausVorlage(baustein, niveau, i, 1).art), g = nr.filter(i => art[i] === 'luecken'), r = nr.filter(i => art[i] !== 'luecken'), reihe = i => g.length && r.length ? i % 2 ? r[(i >> 1) % r.length] : g[(i >> 1) % g.length] : nr[i % nr.length];
   for (let i = 0, versuch = 0; v.length && aus.length < anzahl && versuch < 200; versuch++) {
-    const a = ausVorlage(baustein, niveau, reihe[i % reihe.length], z.von(1, 2 ** 31 - 1)), k = a.text + JSON.stringify(a.loesung ?? a.werte) + JSON.stringify(a.bild || '');
+    const a = ausVorlage(baustein, niveau, reihe(i), z.von(1, 2 ** 31 - 1)), k = a.text + JSON.stringify([a.loesung, a.optionen, a.werte, a.paare, a.schritte]) + JSON.stringify(a.bild || '');
     if (texte.has(k) && versuch < 100) { i++; continue; } texte.add(k); aus.push(a); i++;
   }
-  return z.mischen(aus);
+  return z.mischen(aus).sort((a, b) => (b.art === 'luecken') - (a.art === 'luecken'));
 }
 
 const stripProzent = s => String(s ?? '').replace(/%\s*$/, '');
@@ -56,6 +62,7 @@ export function pruefeAntwort(a, x) {
   if (a.art === 'auswahl') return richtigeOptionen(a).includes(Number(x)) ? { ok: true } : falsch(a.typische_fehler?.find(t => t.wert === a.optionen[x - 1])?.hinweis || 'Diese Antwort passt nicht. Schau noch einmal genau hin.', a.typische_fehler?.find(t => t.wert === a.optionen[x - 1])?.name);
   if (a.art === 'zuordnen') { const n = a.paare.filter((p, i) => p.rechts === x[i]).length; return n === a.paare.length ? { ok: true } : falsch(`${n} von ${a.paare.length} ${n === 1 ? 'ist' : 'sind'} richtig zugeordnet.`); }
   if (a.art === 'ordnen') return a.werte.every((w, i) => w === x[i]) ? { ok: true } : falsch([...a.werte].reverse().every((w, i) => w === x[i]) ? 'Die Reihenfolge ist genau umgekehrt. Beginne mit dem kleinsten Wert.' : 'Die Reihenfolge stimmt noch nicht.', [...a.werte].reverse().every((w, i) => w === x[i]) ? 'Reihenfolge umgekehrt' : '');
+  if (a.art === 'luecken') return pruefeLuecken(a, x);
   if (a.art === 'bild') { const n = a.zeilen * a.spalten, soll = wert(lesen(a.loesung)) * n; return Math.abs(soll - x) < 1e-9 ? { ok: true } : Math.abs(n - soll - x) < 1e-9 ? falsch('Du hast genau den anderen Teil gefärbt.', 'Ungefärbten Teil angegeben') : falsch(`Du hast ${x} von ${n} Teilen gefärbt. Das ist zu ${x < soll ? 'wenig' : 'viel'}.`); }
   return falsch('');
 }
@@ -64,6 +71,7 @@ export function loesungText(a) {
   if (a.art === 'auswahl') return richtigeOptionen(a).map(i => a.optionen[i - 1]).join(' oder ');
   if (a.art === 'zuordnen') return a.paare.map(p => `${p.links}: ${p.rechts}`).join('\n');
   if (a.art === 'ordnen') return a.werte.join(' < ');
+  if (a.art === 'luecken') return a.schritte.map(s => gefuellt(s.text)).join('\n');
   if (a.art === 'bild') return `${Math.round(wert(lesen(a.loesung)) * a.zeilen * a.spalten)} von ${a.zeilen * a.spalten} Teilen`;
   return `${a.loesung}${a.einheit ? (a.einheit === '°' ? '' : ' ') + a.einheit : ''}`;
 }
@@ -114,6 +122,13 @@ export function pruefeAufgabe(roh) {
     const n = (a.bis - a.von) / a.schritt, x = zahlVon(a, a.loesung); if (!(n >= 2 && n <= 40)) fehler.push('Der Zahlenstrahl braucht 2 bis 40 Schritte.'); else if (x && !(wert(x) >= a.von && wert(x) <= a.bis && Math.abs((wert(x) - a.von) / a.schritt - Math.round((wert(x) - a.von) / a.schritt)) < 1e-9)) fehler.push('Die Lösung liegt nicht auf einem Teilstrich.');
   } else if (a.art === 'bild') {
     L(); a.zeilen = Number(roh.zeilen); a.spalten = Number(roh.spalten); const n = a.zeilen * a.spalten; if (!(Number.isInteger(n) && n >= 2 && n <= 100)) fehler.push('Die Fläche braucht 2 bis 100 Teile.'); else { const x = lesen(a.loesung); if (x && (wert(x) <= 0 || wert(x) > 1 || Math.abs(wert(x) * n - Math.round(wert(x) * n)) > 1e-9)) fehler.push('Der Anteil lässt sich mit dieser Fläche nicht genau färben.'); }
+  } else if (a.art === 'luecken') {
+    a.schritte = (Array.isArray(roh.schritte) ? roh.schritte : []).map(x => ({ text: s(x?.text), hilfe: s(x?.hilfe) })).filter(x => x.text); a.loesungsweg = a.schritte.map(x => gefuellt(x.text));
+    if (a.schritte.length < 2) fehler.push('Der Rechenweg braucht mindestens zwei Zeilen.');
+    for (const { text: x } of a.schritte) { const l = lueckenIn(x);
+      if (!l.length) fehler.push(`In „${x}“ fehlt eine Lücke in eckigen Klammern.`); if (l.some(y => !y.optionen && !lesen(y.soll))) fehler.push(`In „${x}“ muss in jeder Lücke eine Zahl oder eine Auswahl wie [mal|plus] stehen.`);
+      if (l.some(y => y.optionen && new Set(y.optionen).size < y.optionen.length)) fehler.push(`In „${x}“ sind zwei Antworten gleich.`); if (stimmtZeile(x) === false) fehler.push(`Nachgerechnet stimmt diese Zeile nicht: ${gefuellt(x)}`); }
+    if (a.schritte.some(x => !x.hilfe)) hinweise.push('Nicht jede Zeile hat eine Hilfe.');
   }
   const b = roh?.bild; if (b?.balken != null && b.balken >= 0 && b.balken <= 100) a.bild = { balken: +b.balken }; else if (b?.kreis >= 2 && b.kreis <= 24) a.bild = { kreis: +b.kreis, gefaerbt: +b.gefaerbt || 0 };
   else if (Array.isArray(b?.stapel) || Array.isArray(b?.torte)) { const v = (b.stapel || b.torte).map(Number); if (v.every(x => x > 0) && Math.abs(v.reduce((x, y) => x + y, 0) - 100) < .01 && v.length <= 8) a.bild = { [b.stapel ? 'stapel' : 'torte']: v, namen: liste(b.namen), ...(b.frage != null ? { frage: +b.frage } : {}) }; }
@@ -126,8 +141,8 @@ export function pruefeAufgabe(roh) {
     if (t.frage && !da(t.frage, 'Die Frage')) t.frage = '';
     t.uebersetzen = (Array.isArray(k.uebersetzen) ? k.uebersetzen : []).map(u => ({ textstelle: s(u?.textstelle), bedeutet: s(u?.bedeutet).replace(/[−–]/g, '-').replace(/[*×x⋅]/, '·').replace(/[/÷]/, ':').replace(/^p.*/, 'p'), warum: s(u?.warum) })).filter(u => { if (!BEDEUTUNG[u.bedeutet]) { hinweise.push(`„${u.bedeutet}“ ist keine erlaubte Bedeutung.`); return false; } return da(u.textstelle, 'Textstelle'); });
     if (t.gegeben.length && t.uebersetzen.length) a.textaufgabe = t; else hinweise.push('Die Texthilfe ist unvollständig und wird weggelassen.');
-  } else if (BAUSTEINE[a.baustein]?.text && a.art !== 'auswahl') hinweise.push('Für diese Textaufgabe gibt es keine Texthilfe in Schritten.');
-  if (!a.tipps.length) hinweise.push('Es gibt keinen Tipp.');
+  } else if (BAUSTEINE[a.baustein]?.text && !['auswahl', 'luecken'].includes(a.art)) hinweise.push('Für diese Textaufgabe gibt es keine Texthilfe in Schritten.');
+  if (!a.tipps.length && a.art !== 'luecken') hinweise.push('Es gibt keinen Tipp.');
   if (!a.loesungsweg.length) hinweise.push('Der Lösungsweg fehlt.');
   return { aufgabe: a, fehler, hinweise };
 }

@@ -1,9 +1,10 @@
 /* Eingabefelder je Aufgabenart. wert() liefert die Antwort in der Form, die pruefeAntwort erwartet, oder null, wenn noch etwas fehlt. */
 import { de, zufall } from '../kern/rechnen.js';
+import { zerteilen } from '../kern/luecken.js';
 import { formel, esc, flaeche } from './ui.js';
 // vorher: schon gegebene Antwort in derselben Form, um sie wieder anzuzeigen
 export function eingabe(el, a, { geaendert = () => {}, saat = 1, vorher = null } = {}) {
-  const z = zufall(saat + 11), $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)]; let wert = () => null, sperren = () => {};
+  const z = zufall(saat + 11), $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)]; let wert = () => null, sperren = () => {}, mehr = {};
   const vorzeichen = '<button type="button" class="vz" data-vz aria-label="Vorzeichen wechseln">±</button>';
   const vzAn = feld => { $('[data-vz]').onclick = () => { feld.value = /^\s*[-−]/.test(feld.value) ? feld.value.replace(/^\s*[-−]\s*/, '') : '−' + feld.value.trim(); feld.focus(); geaendert(); }; };
   if (a.art === 'zahl') {
@@ -41,7 +42,19 @@ export function eingabe(el, a, { geaendert = () => {}, saat = 1, vorher = null }
     g.onpointermove = e => { if (ziehen == null) return; const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-feld]'); if (b && g.contains(b)) { setze(+b.dataset.feld, ziehen); neu(); } }; g.onpointerup = g.onpointercancel = () => { ziehen = null; };
     g.onkeydown = e => { const b = e.target.closest('[data-feld]'); if (b && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); setze(+b.dataset.feld, !an(+b.dataset.feld)); neu(); } };
     wert = () => zahl() || null;
+  } else if (a.art === 'luecken') {
+    // Zeile für Zeile: Die nächste erscheint erst, wenn die vorige stimmt. Sonst verriete sie deren Lösung.
+    let akt = 0, w = []; const n = a.schritte.length, felder = [];
+    const loch = (l, name) => { if (l.soll == null) return `<span>${esc(l.text)}</span>`; const i = felder.at(-1).push(l) - 1; return l.optionen ? `<span class="wahl" role="radiogroup" aria-label="Auswahl" data-l="${i}">${z.mischen(l.optionen.map((_, j) => j)).map(j => `<button type="button" role="radio" aria-checked="false" data-o="${j}">${formel(l.optionen[j])}</button>`).join('')}</span>` : `<input data-l="${i}" inputmode="${/[-−]/.test(l.soll) ? 'text' : 'decimal'}" autocomplete="off" aria-label="${name}" style="width:${Math.max(3, l.soll.length + 1.6)}ch">`; };
+    const zeile = () => { felder.push([]); return `<li data-i="${akt}">${zerteilen(a.schritte[akt].text).map(t => t.oben ? `<span class="lbruch">${loch(t.oben, 'Zähler')}<hr>${loch(t.unten, 'Nenner')}</span>` : t.soll != null ? loch(t, 'Lücke') : `<span>${formel(t.text)}</span>`).join('')}</li>`; };
+    const jetzt = () => $(`[data-i="${akt}"]`), lies = () => felder[akt].map((l, i) => { const e = jetzt().querySelector(`[data-l="${i}"]`); return l.optionen ? l.optionen[e.querySelector('[aria-checked=true]')?.dataset.o] ?? null : e.value.trim() || null; });
+    el.innerHTML = `<ol class="luecken"></ol><p class="leise klein" data-zaehler></p>`;
+    const neu = () => { $('ol').insertAdjacentHTML('beforeend', zeile()); $('[data-zaehler]').textContent = `Schritt ${akt + 1} von ${n}`; const li = jetzt(); li.oninput = e => { e.target.classList.remove('daneben'); geaendert(); };
+      li.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { b.parentElement.classList.remove('daneben'); b.parentElement.querySelectorAll('button').forEach(k => k.setAttribute('aria-checked', k === b)); geaendert(); }); };
+    const zu = () => { jetzt().classList.add('fertig'); jetzt().querySelectorAll('input,button').forEach(b => { b.disabled = true; }); };
+    neu(); wert = () => { const x = lies(); return x.includes(null) ? null : [...w, x]; };
+    mehr = { schritt: () => akt, weiter: () => { w.push(lies()); zu(); akt++; neu(); geaendert(); jetzt().querySelector('input,button').focus({ preventScroll: true }); jetzt().scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, falsch: l => l.forEach(i => jetzt().querySelector(`[data-l="${i}"]`).classList.add('daneben')), fertig: zu };
   }
   sperren = w => $$('input,button').forEach(b => { b.disabled = w; });
-  return { wert, sperren, fokus: () => $('input')?.focus({ preventScroll: true }) };
+  return { ...mehr, wert, sperren, fokus: () => ($('.luecken li:last-child input') || (a.art === 'luecken' ? null : $('input')))?.focus({ preventScroll: true }) };
 }

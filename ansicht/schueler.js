@@ -7,6 +7,8 @@ import { esc, formel, themaStil, motiv, datum, bildHtml, mal } from './ui.js';
 import { eingabe } from './eingabe.js';
 import { knacker } from './knacker.js';
 const WOCHENZIEL = 40;
+// So viele Aufgaben am Anfang einer Runde sind geführt: auf A der Rechenweg mit Lücken, bei Textaufgaben der Text in Schritten
+const GEFUEHRT = { A: 4, B: 2, C: 0 };
 
 export async function eigeneAufgaben(sp, alle = false) {
   return (await sp.alle('UE_Aufgaben')).filter(x => alle || x.Aktiv).flatMap(x => { try { return [{ ...JSON.parse(x.Daten), id: 'e' + x.id, eintrag: x }]; } catch { return []; } });
@@ -63,8 +65,8 @@ export async function ueben(el, sp, ich, id, niveau) {
   const wegMalen = () => { weg.setAttribute('aria-label', `Aufgabe ${Math.min(i + 1, liste.length)} von ${liste.length}`); weg.innerHTML = liste.map((_, j) => `<i class="${D[j] ? sicher(D[j]) ? 'gut' : D[j].ok ? 'hilfe' : 'offen' : j === i ? 'jetzt' : ''}"></i>`).join(''); };
 
   function aufgabe() {
-    const a = liste[i], saat = a.saat || i * 97 + D.length + 5, x = { q: a.id || +a.quelle, ...(a.saat ? { s: a.saat } : {}), ok: 0, v: 0, h: 0, t: 0 }; let ab = Date.now(), tipp = 0, zu = false; wegMalen();
-    platz.innerHTML = `<article class="aufgabe"><p class="nr">Aufgabe ${i + 1} von ${liste.length}${a.nochmal ? ', noch einmal ähnlich' : ''}</p><p class="text">${formel(a.text)}</p>${bildHtml(a.bild)}<div class="knackplatz"></div><p class="rechnung" hidden></p><div class="eingabe"></div><div class="rueckmeldung" role="status"></div><ul class="tipps" hidden></ul><div class="tun"><button class="knopf" data-pruefen disabled>Prüfen</button>${a.textaufgabe ? '<button class="knopf zwei knack" data-knack>Text Schritt für Schritt knacken</button>' : ''}${a.tipps?.length ? '<button class="knopf zwei" data-tipp>Tipp</button>' : ''}<button class="knopf zwei" data-loesung hidden>Lösung ansehen</button></div></article>`;
+    const a = liste[i], saat = a.saat || i * 97 + D.length + 5, x = { q: a.id || +a.quelle, ...(a.saat ? { s: a.saat } : {}), ok: 0, v: 0, h: 0, t: 0 }; let ab = Date.now(), tipp = 0, zu = false; const lue = a.art === 'luecken', gefuehrt = lue || !!a.textaufgabe && !a.nochmal && i < GEFUEHRT[niveau]; wegMalen();
+    platz.innerHTML = `<article class="aufgabe"><p class="nr">Aufgabe ${i + 1} von ${liste.length}${a.nochmal ? ', noch einmal ähnlich' : gefuehrt ? ', gemeinsam Schritt für Schritt' : ''}</p><p class="text">${formel(a.text)}</p>${bildHtml(a.bild)}<div class="knackplatz"></div><p class="rechnung" hidden></p><div class="eingabe"></div><div class="rueckmeldung" role="status"></div><ul class="tipps" hidden></ul><div class="tun"><button class="knopf" data-pruefen disabled>Prüfen</button>${a.textaufgabe ? '<button class="knopf zwei knack" data-knack>Text Schritt für Schritt knacken</button>' : ''}${a.tipps?.length || lue ? '<button class="knopf zwei" data-tipp>Tipp</button>' : ''}<button class="knopf zwei" data-loesung hidden>Lösung ansehen</button></div></article>`;
     const $ = s => platz.querySelector(s), feld = $('.eingabe'), rm = $('.rueckmeldung'), ein = eingabe(feld, a, { saat, geaendert: () => { $('[data-pruefen]').disabled = zu || ein.wert() == null; if (!zu) rm.innerHTML = ''; } });
     const text = $('.text');
     const ende = (ok, hinweis) => {
@@ -72,21 +74,25 @@ export async function ueben(el, sp, ich, id, niveau) {
       // Nach einer angesehenen Lösung kommt eine ähnliche Aufgabe, damit das Verstandene gleich geübt wird
       if (!ok && zusatz < 2 && a.saat) { const n = ausVorlage(id, niveau, +a.quelle, (a.saat * 31 + 17) % 2147483647); liste.push({ ...n, nochmal: true }); zusatz++; }
       const t = a.textaufgabe, w = a.loesungsweg || [];
-      rm.innerHTML = `<div class="urteil ${ok ? 'gut' : 'loesung'}"><h3>${ok ? sicher(x) ? ['Richtig!', 'Stimmt genau!', 'Sehr gut!', 'Das sitzt!'][i % 4] : 'Geschafft!' : 'So geht es'}</h3>${hinweis ? `<p>${formel(hinweis)}</p>` : ''}${ok ? '' : `<p class="ergebnis">${formel(loesungText(a))}</p>`}${w.length ? ok && sicher(x) ? `<details><summary>Rechenweg ansehen</summary><ol>${w.map(z => `<li>${formel(z)}</li>`).join('')}</ol></details>` : `<ol>${w.map(z => `<li>${formel(z)}</li>`).join('')}</ol>` : ''}${t?.antwortsatz ? `<p><b>Antwort:</b> ${formel(t.antwortsatz)}</p>` : ''}${t?.probe ? `<p><b>Probe:</b> ${formel(t.probe)}</p>` : ''}</div>`;
+      rm.innerHTML = `<div class="urteil ${ok ? 'gut' : 'loesung'}"><h3>${ok ? sicher(x) ? ['Richtig!', 'Stimmt genau!', 'Sehr gut!', 'Das sitzt!'][i % 4] : 'Geschafft!' : 'So geht es'}</h3>${hinweis ? `<p>${formel(hinweis)}</p>` : ''}${ok || lue ? '' : `<p class="ergebnis">${formel(loesungText(a))}</p>`}${w.length && !(lue && ok) ? ok && sicher(x) ? `<details><summary>Rechenweg ansehen</summary><ol>${w.map(z => `<li>${formel(z)}</li>`).join('')}</ol></details>` : `<ol>${w.map(z => `<li>${formel(z)}</li>`).join('')}</ol>` : ''}${t?.antwortsatz ? `<p><b>Antwort:</b> ${formel(t.antwortsatz)}</p>` : ''}${t?.probe ? `<p><b>Probe:</b> ${formel(t.probe)}</p>` : ''}</div>`;
       $('.tipps').hidden = true; $('.tun').innerHTML = `<button class="knopf" data-weiter>${i + 1 < liste.length ? 'Nächste Aufgabe' : 'Runde abschließen'}</button>`; $('[data-weiter]').onclick = () => { i++; i < liste.length ? aufgabe() : fertig(); scrollTo({ top: 0 }); }; $('[data-weiter]').focus({ preventScroll: true }); $('.tun').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       wegMalen(); speichern();
     };
     const pruefen = () => {
-      const w = ein.wert(); if (zu || w == null) return; const r = pruefeAntwort(a, w); if (r.ungueltig || r.fast) { rm.innerHTML = `<p class="${r.fast ? 'fast' : 'falsch'}">${formel(r.hinweis)}</p>`; return; }
-      x.v++; if (r.ok) return ende(true, r.hinweis); if (r.name || !x.f) x.f = r.name || x.f; if (!x.f) delete x.f; x.x = (Array.isArray(w) ? w.join(' | ') : String(w)).slice(0, 80);
-      rm.innerHTML = `<p class="falsch">${formel(r.hinweis)}</p>${a.textaufgabe && !x.h ? '<p>Tipp: Zerlege den Text Schritt für Schritt. Dann siehst du, welche Rechnung passt.</p>' : ''}`; if (x.v >= 2 || !a.tipps?.length) $('[data-loesung]').hidden = false; ein.fokus();
+      const w = ein.wert(); if (zu || w == null) return; const r = pruefeAntwort(a, w); if (r.weiter) { $('.tipps').innerHTML = ''; $('.tipps').hidden = true; $('[data-tipp]').hidden = false; ein.weiter(); rm.innerHTML = ''; return; } if (r.ungueltig || r.fast) { rm.innerHTML = `<p class="${r.fast ? 'fast' : 'falsch'}">${formel(r.hinweis)}</p>`; return; }
+      x.v++; if (r.ok) return ende(true, r.hinweis); if (r.name || !x.f) x.f = r.name || x.f; if (!x.f) delete x.f; x.x = (r.antwort || (Array.isArray(w) ? w.join(' | ') : String(w))).slice(0, 80);
+      // Beim Rechenweg mit Lücken sind Hinweis und Tipp derselbe Satz: nur einmal zeigen
+      const schonDa = lue && !$('.tipps').hidden; if (lue) $('[data-tipp]').hidden = true;
+      rm.innerHTML = `<p class="falsch">${formel(schonDa ? 'Das stimmt noch nicht. Lies den Tipp und rechne die rot markierte Lücke neu.' : r.hinweis)}</p>${a.textaufgabe && !x.h && !gefuehrt ? '<p>Tipp: Zerlege den Text Schritt für Schritt. Dann siehst du, welche Rechnung passt.</p>' : ''}`; if (x.v >= 2 || !a.tipps?.length && !lue) $('[data-loesung]').hidden = false; r.falsch ? ein.falsch(r.falsch) : ein.fokus();
     };
     $('[data-pruefen]').onclick = pruefen; feld.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); pruefen(); } });
-    if ($('[data-tipp]')) $('[data-tipp]').onclick = ev => { x.h = Math.max(x.h, 1); const u = $('.tipps'); u.hidden = false; u.insertAdjacentHTML('beforeend', `<li>${formel(a.tipps[tipp++])}</li>`); ev.target.textContent = 'Noch ein Tipp'; if (tipp >= a.tipps.length) { ev.target.hidden = true; $('[data-loesung]').hidden = false; } };
+    if ($('[data-tipp]')) $('[data-tipp]').onclick = ev => { x.h = Math.max(x.h, 1); const u = $('.tipps'); u.hidden = false; if (lue) { u.innerHTML = `<li>${formel(a.schritte[ein.schritt()].hilfe)}</li>`; ev.target.hidden = true; $('[data-loesung]').hidden = false; return; } u.insertAdjacentHTML('beforeend', `<li>${formel(a.tipps[tipp++])}</li>`); ev.target.textContent = 'Noch ein Tipp'; if (tipp >= a.tipps.length) { ev.target.hidden = true; $('[data-loesung]').hidden = false; } };
     $('[data-loesung]').onclick = () => { x.h = 3; ende(false); };
-    if ($('[data-knack]')) $('[data-knack]').onclick = () => { x.h = Math.max(x.h, 2); text.hidden = true; feld.hidden = true; rm.innerHTML = ''; $('.tun').hidden = true; $('.tipps').hidden = true;
+    if ($('[data-knack]')) $('[data-knack]').onclick = ev => { if (ev) x.h = Math.max(x.h, 2); text.hidden = true; feld.hidden = true; rm.innerHTML = ''; $('.tun').hidden = true; $('.tipps').hidden = true;
       knacker($('.knackplatz'), a, { saat, fertig: r => { text.hidden = false; feld.hidden = false; $('.tun').hidden = false; $('.tipps').hidden = !tipp; $('[data-knack]').hidden = true; if (r) { $('.rechnung').innerHTML = `<small>Deine Rechnung</small>${r}`; $('.rechnung').hidden = false; } ein.fokus(); } }); };
-    if (matchMedia('(pointer:fine)').matches) ein.fokus();
+    // Geführte Textaufgaben öffnen die sechs Schritte von selbst. Das zählt nicht als Hilfe.
+    if (gefuehrt && !lue) $('[data-knack]').onclick();
+    else if (matchMedia('(pointer:fine)').matches) ein.fokus();
   }
   async function fertig() {
     await speichern(); const g = D.filter(sicher).length, h = D.filter(x => x.ok && !sicher(x)).length, o = D.length - g - h, s = stand([...d.v, ...D.map((x, k) => ({ ...x, baustein: id, niveau, zeit: Date.now() + k }))], id, niveau), nv = d.niveaus(id), naechst = nv[nv.indexOf(niveau) + 1], neu = s.art === 'sitzt' && vorher.art !== 'sitzt', fertigHier = s.art === 'sitzt' && !naechst, reihe = b.la ? LERNAUFGABEN[b.la.id].bausteine : [], folge = s.art === 'sitzt' ? reihe[reihe.findIndex(x => x.id === id) + 1] : null;
